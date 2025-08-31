@@ -121,31 +121,7 @@ curl -X GET "http://localhost:8000/command?page=1&size=10"
 
 ---
 
-## ⚙️ Конфигурация
-
-Переменные окружения задаются в `docker-compose.yml`, но при необходимости можно использовать `.env` файл (уже добавлен в `.gitignore`).
-
-| Переменная         | Описание             | По умолчанию |
-|--------------------|----------------------|-------------|
-| `DATABASE_URL`     | Адрес PostgreSQL     | `postgresql+asyncpg://user:password@postgres:5432/commands_db` |
-| `REDIS_URL`        | Адрес Redis          | `redis://redis:6379/0` |
-| `TELNET_HOST`      | Telnet-сервер        | `telnet-test-server` |
-| `TELNET_PORT`      | Порт Telnet          | `23` |
-| `TELNET_USERNAME`  | Логин                | `testuser` |
-| `TELNET_PASSWORD`  | Пароль               | `testpass` |
-
----
-
-## 🧪 Тестовый Telnet-сервер
-
-Проект включает тестовый Telnet-сервер (через `telnet-test-server`), который:
-- Принимает логин/пароль
-- Обрабатывает команды `ls`, `pwd`, `echo`
-- Имитирует стандартный Unix-терминал
-
----
-
-## 📂 Структура проекта
+## Структура проекта
 
 ```bash
 .
