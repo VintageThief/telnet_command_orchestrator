@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: commands_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  telnet-test-server:
+    build: ./telnet-test-server
+    ports:
+      - "2323:23"
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://user:password@postgres:5432/commands_db
+      - REDIS_URL=redis://redis:6379/0
+      - TELNET_HOST=telnet-test-server
+      - TELNET_PORT=23
+      - TELNET_USERNAME=testuser
+      - TELNET_PASSWORD=testpass
+    depends_on:
+      - postgres
+      - redis
+      - telnet-test-server
+
+  worker:
+    build: .
+    command: celery -A app.tasks worker --loglevel=info --pool=solo
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://user:password@postgres:5432/commands_db
+      - REDIS_URL=redis://redis:6379/0
+      - TELNET_HOST=telnet-test-server
+      - TELNET_PORT=23
+      - TELNET_USERNAME=testuser
+      - TELNET_PASSWORD=testpass
+    depends_on:
+      - postgres
+      - redis
+      - telnet-test-server
+
+volumes:
+  postgres_data:

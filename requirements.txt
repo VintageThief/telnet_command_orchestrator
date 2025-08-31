@@ -1,0 +1,11 @@
+fastapi[all]
+uvicorn[standard]
+celery[redis]
+sqlalchemy[asyncio]
+asyncio
+telnetlib3>=1.0.2
+asyncpg
+psycopg[binary]
+pydantic
+python-dotenv
+uuid
