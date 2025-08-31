@@ -8,32 +8,37 @@ logger = logging.getLogger(__name__)
 
 
 async def execute_telnet_commands(commands: list, host: str, port: int, username: str, password: str) -> tuple:
+    reader = None
+    writer = None
     try:
-        reader, writer = await telnetlib3.open_connection(host, port)
+        reader, writer = await asyncio.wait_for(
+            telnetlib3.open_connection(host, port),
+            timeout=10.0
+        )
 
-        login_prompt = await reader.readuntil(b'login: ')
-        logger.info(f"Login prompt: {login_prompt.decode('utf-8')}")
+        login_prompt = await asyncio.wait_for(reader.readuntil(b'login: '), timeout=5.0)
+        logger.info(f"Login prompt: {login_prompt.decode('utf-8', errors='ignore')}")
 
         writer.write(username + '\r\n')
 
-        password_prompt = await reader.readuntil(b'Password: ')
-        logger.info(f"Password prompt: {password_prompt.decode('utf-8')}")
+        password_prompt = await asyncio.wait_for(reader.readuntil(b'Password: '), timeout=5.0)
+        logger.info(f"Password prompt: {password_prompt.decode('utf-8', errors='ignore')}")
 
         writer.write(password + '\r\n')
 
         try:
             prompt = await asyncio.wait_for(reader.readuntil(b'$'), timeout=5.0)
-            logger.info(f"Prompt detected: {prompt.decode('utf-8')}")
+            logger.info(f"Prompt detected: {prompt.decode('utf-8', errors='ignore')}")
         except asyncio.TimeoutError:
             try:
                 prompt = await asyncio.wait_for(reader.readuntil(b'#'), timeout=1.0)
-                logger.info(f"Prompt detected: {prompt.decode('utf-8')}")
+                logger.info(f"Prompt detected: {prompt.decode('utf-8', errors='ignore')}")
             except asyncio.TimeoutError:
                 try:
                     prompt = await asyncio.wait_for(reader.readuntil(b'>'), timeout=1.0)
-                    logger.info(f"Prompt detected: {prompt.decode('utf-8')}")
+                    logger.info(f"Prompt detected: {prompt.decode('utf-8', errors='ignore')}")
                 except asyncio.TimeoutError:
-                    prompt = await reader.read(1024)
+                    prompt = await asyncio.wait_for(reader.read(1024), timeout=2.0)
                     logger.warning(f"No standard prompt detected, got: {prompt.decode('utf-8', errors='ignore')}")
 
         prompt_str = prompt.decode('utf-8', errors='ignore') if isinstance(prompt, bytes) else str(prompt)
@@ -67,9 +72,17 @@ async def execute_telnet_commands(commands: list, host: str, port: int, username
             except Exception as e:
                 results.append(f"Error executing command {cmd}: {str(e)}")
 
-        writer.close()
         return True, results
 
+    except asyncio.TimeoutError:
+        logger.error("Telnet connection timeout")
+        return False, ["Connection timeout"]
     except Exception as e:
         logger.error(f"Telnet error: {e}", exc_info=True)
         return False, [str(e)]
+    finally:
+        if writer:
+            try:
+                writer.close()
+            except:
+                pass

@@ -26,7 +26,32 @@ git clone https://github.com/VintageThief/telnet_command_orchestrator.git
 cd telnet_command_orchestrator
 ```
 
-### 2. Запусти сервисы через Docker Compose
+### 2. Настройка через .env
+Для удобства и безопасности все конфигурационные параметры вынесены в файл '.env'
+
+Необходимо создать .env файл в корне проекта перед началом работы.
+
+Пример содержимого файла:
+```bash
+# База данных
+POSTGRES_USER=user
+POSTGRES_PASSWORD=password
+POSTGRES_DB=commands_db
+
+# SQLAlchemy
+DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+
+# Redis
+REDIS_URL=redis://redis:6379/0
+
+# Telnet-сервер
+TELNET_HOST=telnet-test-server
+TELNET_PORT=23
+TELNET_USERNAME=testuser
+TELNET_PASSWORD=testpass
+```
+
+### 3. Запусти сервисы через Docker Compose
 ```bash
 docker-compose up --build
 ```

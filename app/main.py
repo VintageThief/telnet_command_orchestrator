@@ -6,15 +6,18 @@ from . import models, schemas, database
 from .tasks import run_telnet_job
 from typing import List
 import uuid
-from app.database import engine, Base
-from app.models import CommandExecution
 
 app = FastAPI(title="Telnet Command Orchestrator")
 
+
 @app.on_event("startup")
 async def create_tables():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    """
+    Создаёт таблицы при старте приложения, если они ещё не существуют.
+    """
+    async with database.async_engine.begin() as conn:
+        await conn.run_sync(models.Base.metadata.create_all)
+
 
 @app.post("/command", response_model=schemas.CommandResponseAsync)
 async def run_command(
@@ -42,7 +45,8 @@ async def run_command(
         task.wait()
 
         result = await db.execute(
-            select(models.CommandExecution).where(models.CommandExecution.execution_id == execution_id)
+            select(models.CommandExecution)
+            .where(models.CommandExecution.execution_id == execution_id)
         )
         execution = result.scalar_one_or_none()
 
@@ -56,15 +60,20 @@ async def run_command(
             "status": execution.status
         }
 
+
 @app.get("/command/{execution_id}", response_model=schemas.CommandStatusResponse)
-async def get_status(execution_id: str, db: AsyncSession = Depends(database.get_db)):
+async def get_status(
+    execution_id: str,
+    db: AsyncSession = Depends(database.get_db)
+):
     try:
         uuid.UUID(execution_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid UUID")
 
     result = await db.execute(
-        select(models.CommandExecution).where(models.CommandExecution.execution_id == execution_id)
+        select(models.CommandExecution)
+        .where(models.CommandExecution.execution_id == execution_id)
     )
     execution = result.scalar_one_or_none()
 
@@ -77,6 +86,7 @@ async def get_status(execution_id: str, db: AsyncSession = Depends(database.get_
         "userId": execution.user_id,
         "status": execution.status
     }
+
 
 @app.get("/command", response_model=schemas.CommandListResponse)
 async def list_executions(
